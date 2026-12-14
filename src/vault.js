@@ -253,9 +253,12 @@ const Vault = (() => {
       while (kids(h, 'Entry').length > limit) h.removeChild(kids(h, 'Entry')[0]);
     }
 
-    addEntry(d) {
-      let id;
-      this.mutate(() => {
+    addEntry(d) { return this.addEntries([d])[0]; }
+    // Many at once, so the vault is indexed once.
+    addEntries(drafts) {
+      const ids = [];
+      this.mutate(() => drafts.forEach((d) => {
+        let id;
         const doc = this.db.doc;
         const el = mk(doc, 'Entry');
         id = newUuid();
@@ -266,8 +269,9 @@ const Vault = (() => {
         el.appendChild(at);
         this.writeEntry(el, d, {});
         (this.groups.get(d.groupId) || this.root).el.appendChild(el);
-      });
-      return id;
+        ids.push(id);
+      }));
+      return ids;
     }
 
     updateEntry(id, d) {

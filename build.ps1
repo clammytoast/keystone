@@ -4,7 +4,7 @@ $src = Join-Path $PSScriptRoot 'src'
 $utf8 = New-Object System.Text.UTF8Encoding $false
 function Read($n) { [IO.File]::ReadAllText((Join-Path $src $n), $utf8) }
 
-$script = (@('kdbx.js', 'util.js', 'vault.js', 'app1.js', 'io.js', 'app2.js', 'app3.js', 'create.js', 'browser.js', 'app4.js') | ForEach-Object { Read $_ }) -join "`n"
+$script = (@('kdbx.js', 'util.js', 'vault.js', 'app1.js', 'io.js', 'app2.js', 'app3.js', 'create.js', 'browser.js', 'import.js', 'app4.js') | ForEach-Object { Read $_ }) -join "`n"
 $script = "(() => {`n'use strict';`n" + $script + "`n})();"
 $worker = Read 'worker.js'
 if ($worker -match '</script') { throw 'worker.js must not contain </script' }
