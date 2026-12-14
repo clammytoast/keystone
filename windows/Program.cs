@@ -228,7 +228,11 @@ namespace Keystone
     {
         public static string DataDir
         {
-            get { return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Keystone"); }
+            get
+            {
+                string test = Environment.GetEnvironmentVariable("KEYSTONE_TEST") == "1" ? Environment.GetEnvironmentVariable("KEYSTONE_TEST_DATA") : null;
+                return !string.IsNullOrEmpty(test) ? test : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Keystone");
+            }
         }
 
         public static byte[] ReadResource(string name)
@@ -317,6 +321,9 @@ namespace Keystone
         readonly System.Windows.Forms.Timer clipTimer = new System.Windows.Forms.Timer();
         Dictionary<string, object> state = new Dictionary<string, object>();   // window placement + last folders
         string StatePath { get { return Path.Combine(Program.DataDir, "window.json"); } }
+        BrowserLink link;
+        int lastRequest;
+        readonly Dictionary<int, TaskCompletionSource<Dictionary<string, object>>> waiting = new Dictionary<int, TaskCompletionSource<Dictionary<string, object>>>();
 
         public MainForm(string[] args)
         {
@@ -532,6 +539,13 @@ namespace Keystone
                 case "theme": ApplyTheme(Convert.ToBoolean(m["dark"])); return null;
                 case "captureProtection": SetCapture(Convert.ToBoolean(m["on"])); return null;
                 case "dirty": return null;     // (the page title already carries the unsaved marker)
+                case "browserEnable": EnableBrowserLink(Convert.ToBoolean(m["on"])); return null;
+                case "browserReply":
+                    {
+                        TaskCompletionSource<Dictionary<string, object>> done;
+                        if (waiting.TryGetValue(Convert.ToInt32(m["rid"]), out done)) done.TrySetResult(m["reply"] as Dictionary<string, object>);
+                        return null;
+                    }
                 case "quit": forceClose = true; Close(); return null;
                 case "closeCancelled": closePending = false; return null;
                 default: throw new ArgumentException("Unknown command: " + cmd);
@@ -550,6 +564,57 @@ namespace Keystone
                 }
             }
             if (list.Count > 0) PostEvent("dropped", list);
+        }
+
+        // ------------------------------------------------------------------ browser connection (BrowserLink.cs)
+        void EnableBrowserLink(bool on)
+        {
+            if (on && link == null) link = new BrowserLink(Program.DataDir, ConfirmPairing, AskPage);
+            else if (!on && link != null) { link.Stop(); link = null; }
+        }
+
+        // Called on the connection's thread.
+        bool ConfirmPairing(string code)
+        {
+            return (bool)Invoke(new Func<bool>(delegate
+            {
+                ComeForward();
+                return MessageBox.Show(this, "A browser wants to use your logins.\n\nIts code must be:   " + code.Substring(0, 3) + " " + code.Substring(3) +
+                    "\n\nConnect only if you started this and the browser shows the same code.", "Keystone", MessageBoxButtons.YesNo, MessageBoxIcon.Question, MessageBoxDefaultButton.Button2) == DialogResult.Yes;
+            }));
+        }
+
+        // Also on the connection's thread: the page answers from the open vault.
+        Dictionary<string, object> AskPage(Dictionary<string, object> request)
+        {
+            TaskCompletionSource<Dictionary<string, object>> done = new TaskCompletionSource<Dictionary<string, object>>();
+            int rid = 0;
+            Invoke(new Action(delegate
+            {
+                rid = ++lastRequest;
+                waiting[rid] = done;
+                object type;
+                if (request.TryGetValue("type", out type) && (type as string) == "save") ComeForward();   // there is a question to answer
+                Dictionary<string, object> data = new Dictionary<string, object>();
+                data["rid"] = rid; data["request"] = request;
+                PostEvent("browserRequest", data);
+            }));
+            bool answered = done.Task.Wait(120000);
+            Dictionary<string, object> reply = answered ? done.Task.Result : null;
+            Invoke(new Action(delegate
+            {
+                waiting.Remove(rid);
+                if (reply != null && reply.ContainsKey("locked")) ComeForward();   // so the user can unlock it here
+            }));
+            if (reply != null) return reply;
+            reply = new Dictionary<string, object>(); reply["error"] = "Keystone did not answer.";
+            return reply;
+        }
+
+        void ComeForward()
+        {
+            if (WindowState == FormWindowState.Minimized) WindowState = FormWindowState.Normal;
+            Activate();
         }
 
         // ------------------------------------------------------------------ files
@@ -775,6 +840,7 @@ namespace Keystone
                 }
             }
             SaveState();
+            EnableBrowserLink(false);
             ClearClipboardIfOurs();
             SystemEvents.SessionSwitch -= OnSessionSwitch;
             base.OnFormClosing(e);

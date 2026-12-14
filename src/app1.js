@@ -76,7 +76,7 @@ const LOGO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="eveno
 function logo() { const s = h('span', { class: 'logo' }); s.innerHTML = LOGO; return s; }
 
 // ---------------------------------------------------------------------- state + settings
-const DEFAULTS = { theme: 'system', autoLock: 10, clipClear: 20, backupMode: 'ask', hideFromCapture: true, lockOnRemove: false, sort: 'title',
+const DEFAULTS = { theme: 'system', browser: false, autoLock: 10, clipClear: 20, backupMode: 'ask', hideFromCapture: true, lockOnRemove: false, sort: 'title',
   gen: { length: 20, lower: true, upper: true, digits: true, symbols: true, avoidAmbiguous: false } };
 function loadSettings() {
   try {

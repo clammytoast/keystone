@@ -190,6 +190,8 @@ function openSettings() {
         h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: S.set.lockOnRemove, onchange: (e) => { S.set.lockOnRemove = e.target.checked; saveSettings(); } }))) : null,
       IO.native ? h('div', { class: 'setrow' }, h('div', null, h('b', null, 'Hide from screenshots'), h('small', null, 'Blocks screen capture and screen sharing of this window')),
         h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: S.set.hideFromCapture, onchange: (e) => { S.set.hideFromCapture = e.target.checked; saveSettings(); IO.setCapture(e.target.checked); } }))) : null,
+      IO.native ? h('div', { class: 'setrow' }, h('div', null, h('b', null, 'Browser connection'), h('small', null, 'Let a browser you pair, such as Penguling, fill and save logins while Keystone is unlocked')),
+        h('label', { class: 'check' }, h('input', { type: 'checkbox', checked: S.set.browser, 'aria-label': 'Browser connection', onchange: (e) => { S.set.browser = e.target.checked; saveSettings(); setBrowserLink(e.target.checked); } }))) : null,
       h('hr', { style: 'border:0;border-top:1px solid var(--line);width:100%;margin:2px 0' }),
       h('div', { class: 'setrow' }, h('div', null, h('b', null, 'Database name')), nameIn),
       h('dl', { class: 'kv' },
@@ -338,6 +340,7 @@ async function boot() {
     });
     window.addEventListener('focus', () => { if (IO.native && !S.vault && Date.now() - (S.lastDiscover || 0) > 3000) discover(); });
     IO.setCapture(S.set.hideFromCapture);
+    watchBrowser();
   }
   if (IO.native) {
     const file = (await IO.launchArgs()).find((a) => /\.kdbx$/i.test(a));

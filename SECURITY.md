@@ -23,6 +23,7 @@ Only the latest release receives security fixes.
 
 - **Format and cryptography.** Keystone reads and writes the standard KeePass database format. Hashing, HMAC and AES-CBC use the browser engine's built-in Web Crypto API. ChaCha20, Salsa20, AES-KDF, BLAKE2b and Argon2 are implemented in the project's own JavaScript and are checked against published test vectors and against databases written by the real KeePass 2.61 library (see `tests/`).
 - **New databases** use Argon2id (64 MiB, 2 passes by default; 128 MiB, 3 passes at the "Stronger" level) and AES-256, with HMAC-protected blocks, as KDBX 4 specifies. Random values (salts, keys, key files, generated passwords) come from the browser engine's cryptographic random generator.
+- **Browser connection (off by default).** If you turn it on in Settings, a browser you pair can ask the open vault for the logins of one secure (`https`) site, take one password at a time, and offer a new one to save, which Keystone asks you to confirm. It uses a local named pipe that only your Windows account can open and that refuses network connections; the page itself still has no network access. Pairing shows the same six-digit code in both programs, and every message after that is encrypted and authenticated with a key protected by Windows (DPAPI). Locked, Keystone gives nothing. See [docs/browser-connection.md](docs/browser-connection.md).
 - **No network.** The interface is one embedded page. Its Content-Security-Policy forbids every network connection (`connect-src 'none'`), the host serves nothing but that page, blocks navigation away from it, denies all permission requests and cancels downloads. Links you click open in your normal browser. Keystone has no telemetry, update check, or account.
 - **Isolated engine.** The interface runs in Microsoft's WebView2 (the Chromium engine that ships with Windows), with developer tools, browser shortcuts, autofill and password saving switched off. Keystone does not bundle Chromium: Microsoft updates it.
 - **Decrypted data stays in memory.** Keystone never writes decrypted passwords to disk. Saves write the encrypted file through a temporary file in the same folder, verify it, then swap it in; if that is not possible on the drive's file system, it overwrites in place and verifies the result.
@@ -37,7 +38,7 @@ Only the latest release receives security fixes.
 |---|---|
 | Your database file (and key file, if you ask Keystone to create one) | Your encrypted data |
 | Next to the database, if backups are on | `Name (backup yyyy-mm-dd hhmm).kdbx`, an encrypted copy; the newest 10 are kept |
-| `%LOCALAPPDATA%\Keystone\` | Settings, the remembered database's location and its drive's volume serial number (no passwords, no key material), WebView2's profile, and a copy of Microsoft's `WebView2Loader.dll` |
+| `%LOCALAPPDATA%\Keystone\` | The browser pairing key (encrypted by Windows), if you paired one; settings, the remembered database's location and its drive's volume serial number (no passwords, no key material), WebView2's profile, and a copy of Microsoft's `WebView2Loader.dll` |
 | `%TEMP%\Keystone-Setup.log` | The installer's log |
 
 ## Known limitations
@@ -46,6 +47,7 @@ These are inherent to what Keystone is, not bugs to report, but you should know 
 
 - **Memory.** While a database is unlocked its contents exist in memory as ordinary JavaScript strings, which cannot be reliably erased. Anyone who can read your computer's memory, a hibernation file or a crash dump while it is unlocked could recover them.
 - **Malware.** Nothing here protects against software already running on your computer with your privileges (keyloggers, screen readers, malicious browser extensions installed elsewhere).
+- **Browser connection.** Software running as you could do worse than this connection allows, but with it on, a program that steals the pairing key can ask for the logins of any site it names while Keystone is unlocked. A filled password is visible to that page's own scripts, as with any autofill. Neither Keystone nor the browser is code-signed, so neither can prove who published the other.
 - **Clipboard.** During the seconds before it is cleared, any program can read what you copied.
 - **Screenshot protection** is best-effort and does not stop a camera or malware.
 - **Unsigned releases.** Keystone is not code-signed, so Windows cannot show who published it. Verify the SHA-256 checksum from the release notes before running an installer, and download only from this repository's Releases.

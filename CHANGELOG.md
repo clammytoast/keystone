@@ -2,6 +2,11 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/), and the project uses [semantic versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+- **Browser connection** (off by default): a paired browser can fill and save logins for secure sites while Keystone is unlocked. See [docs/browser-connection.md](docs/browser-connection.md).
+
 ## [1.0.0] — 2026-10-08
 
 First public release.

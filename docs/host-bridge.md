@@ -39,6 +39,8 @@ Binary data (database bytes) is exchanged as base64 strings.
 | `theme` | `dark` | – match title bar / window background |
 | `captureProtection` | `on` | – hide the window from screenshots and screen sharing if possible |
 | `dirty` | `dirty` | – (informational) |
+| `browserEnable` | `on` | – start or stop the [browser connection](browser-connection.md) |
+| `browserReply` | `rid`, `reply` | – the page's answer to a `browserRequest` |
 | `quit` | | – close the window now |
 | `closeCancelled` | | – the user cancelled a close; stop waiting |
 | `drop` | *(sent with `postMessageWithAdditionalObjects`)* | – host resolves the dropped files' real paths, then raises the `dropped` event |
@@ -53,6 +55,7 @@ Errors should carry `code`: `FileNotFound`, `Unauthorized`, `IO` or `Error`.
 | `sessionLock` | – | the OS session was locked: Keystone locks (saving first if it can) |
 | `drivesChanged` | – | a drive was plugged in or removed (host debounces; it may fire twice) |
 | `openFile` | `{ path }` | a `.kdbx` was opened with the app (double-click / Open with) while it was already running |
+| `browserRequest` | `{ rid, request }` | a paired browser asks something; answer with `browserReply` |
 | `closeRequested` | – | the user pressed the window's close button: the page offers to save, then calls `quit` or `closeCancelled` |
 
 ## Rules the host must keep
