@@ -40,6 +40,7 @@ Binary data (database bytes) is exchanged as base64 strings.
 | `captureProtection` | `on` | – hide the window from screenshots and screen sharing if possible |
 | `dirty` | `dirty` | – (informational) |
 | `browserEnable` | `on` | – start or stop the [browser connection](browser-connection.md) |
+| `browserAttention` | | – bring the window forward: there is a question for the user |
 | `browserReply` | `rid`, `reply` | – the page's answer to a `browserRequest` |
 | `quit` | | – close the window now |
 | `closeCancelled` | | – the user cancelled a close; stop waiting |

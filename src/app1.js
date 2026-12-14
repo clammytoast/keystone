@@ -217,7 +217,7 @@ const promptBox = (o) => new Promise((res) => {
   openModal({
     title: o.title,
     body: [o.message ? h('p', null, o.message) : null, h('div', { class: 'field' }, o.label ? h('label', null, o.label) : null, inp)],
-    actions: [{ label: 'Cancel' }, { label: o.confirmLabel || 'OK', kind: 'primary', onClick: () => { const t = inp.value.trim(); if (!t) { inp.focus(); return false; } out = t; } }],
+    actions: [{ label: 'Cancel' }, { label: o.confirmLabel || 'OK', kind: 'primary', onClick: () => { const t = inp.value.trim(); if (!t && !o.optional) { inp.focus(); return false; } out = t; } }],
     onClose: () => res(out),
   });
   inp.select();

@@ -540,6 +540,7 @@ namespace Keystone
                 case "captureProtection": SetCapture(Convert.ToBoolean(m["on"])); return null;
                 case "dirty": return null;     // (the page title already carries the unsaved marker)
                 case "browserEnable": EnableBrowserLink(Convert.ToBoolean(m["on"])); return null;
+                case "browserAttention": ComeForward(); return null;
                 case "browserReply":
                     {
                         TaskCompletionSource<Dictionary<string, object>> done;

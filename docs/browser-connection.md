@@ -30,7 +30,10 @@ Public keys are CNG `ECCPUBLICBLOB`s.
 |---|---|
 | `{"type":"logins","url"}` | `{"logins":[{"id","title","username"}]}` |
 | `{"type":"fill","url","id"}` | `{"username","password"}` |
-| `{"type":"save","url","username","password"}` | `{"saved": true or false}` after you confirm in Keystone |
+| `{"type":"save","url","username","password"}` | `{"saved": true or false}` after you confirm in Keystone, where a missing username can be typed in |
+| `{"type":"new","url","username","max"}` | `{"password"}` once a new entry holding it is saved, or `{"saved": false}` |
+
+`new` makes a password with the generator's settings (no longer than `max`, if that is above 0). It adds an entry without asking, because the user chose it in the browser; replacing the password of an existing one asks first.
 
 A locked vault answers `{"locked": true}` and comes to the front. Anything else that fails answers `{"error": "…"}`.
 

@@ -5,7 +5,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 ## [Unreleased]
 
 ### Added
-- **Browser connection** (off by default): a paired browser can fill and save logins for secure sites while Keystone is unlocked. See [docs/browser-connection.md](docs/browser-connection.md).
+- **Browser connection** (off by default): a paired browser can fill and save logins, and get generated passwords for new accounts, for secure sites while Keystone is unlocked. See [docs/browser-connection.md](docs/browser-connection.md).
 
 ## [1.0.0] — 2026-10-08
 

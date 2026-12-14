@@ -28,25 +28,66 @@ async function answerBrowser(request) {
     return e ? { username: e.username, password: e.password } : { error: 'That login isn’t for this site.' };
   }
   if (request.type === 'save') {
-    const username = String(request.username || ''), password = String(request.password || '');
+    let username = String(request.username || ''), known = found.find((e) => e.username === username);
+    const password = String(request.password || '');
     if (!password || !/^https:\/\//i.test(page)) return { error: 'There is nothing to save.' };
     if (S.editing) return { error: 'Finish editing in Keystone first, then save again.' };
-    const known = found.find((e) => e.username === username);
-    if (known && known.password === password) return { saved: true };
+    // With no username to go by, a password already kept for this site is the same login.
+    if (found.some((e) => e.password === password && (!username || e.username === username))) return { saved: true };
     const site = siteOf(page);
-    const yes = await confirmBox({
-      title: known ? 'Update this password?' : 'Save this login?',
-      message: (known ? 'Your browser sent a new password for ' : 'Your browser wants to add a login for ') + site + (username ? ' (' + username + ').' : '.') + (known ? ' The old one stays in the entry’s history.' : ''),
-      confirmLabel: known ? 'Update' : 'Save',
-    });
-    if (!yes || S.vault !== v) return { saved: false };
+    if (username && known) {
+      if (!(await confirmBox({ title: 'Update this password?', message: 'Your browser sent a new password for ' + site + ' (' + username + '). The old one stays in the entry’s history.', confirmLabel: 'Update' }))) return { saved: false };
+    } else {
+      // Sign-ins that ask for the name on one screen and the password on the next often leave the browser without it.
+      username = await promptBox({
+        title: 'Save this login?', label: 'Username or email', value: username, optional: true, confirmLabel: 'Save',
+        message: 'Your browser wants to save a login for ' + site + '.' + (found.length ? ' A username already saved for this site gets the new password, and keeps the old one in its history.' : ''),
+      });
+      if (username === null) return { saved: false };
+      known = found.find((e) => e.username === username);
+    }
+    if (S.vault !== v) return { saved: false };
     if (known) v.updateEntry(known.id, Object.assign(v.draftOf(known), { password }));
     else v.addEntry(Object.assign(v.emptyDraft(), { title: site, username, password, url: 'https://' + new URL(page).host }));
     refresh();
     return { saved: await saveVault() };
   }
+  if (request.type === 'new') return newPassword(v, page, found, String(request.username || ''), Number(request.max) || 0);
   return { error: 'Unknown request.' };
 }
+
+// A new account: makes a password with the generator's settings, saves it, and only then hands it over. The user has
+// already chosen this in the browser, so a new entry needs no question. An existing one is never replaced without one.
+async function newPassword(v, page, found, username, max) {
+  if (!/^https:\/\//i.test(page)) return { error: 'Passwords are only made for secure pages.' };
+  if (S.editing) return { error: 'Finish editing in Keystone first, then try again.' };
+  const site = siteOf(page);
+  if (!username) {
+    attention();
+    username = await promptBox({ title: 'New password for ' + site, label: 'Username or email', optional: true, confirmLabel: 'Save', message: 'Keystone will make a strong password and save it with this name.' });
+    if (username === null) return { saved: false };
+  }
+  const known = username && found.find((e) => e.username === username);
+  if (known) {
+    attention();
+    if (!(await confirmBox({ title: 'Replace this password?', message: 'Keystone already has a login for ' + site + ' (' + username + '). A new password takes its place, and the old one stays in the entry’s history.', confirmLabel: 'Replace' }))) return { saved: false };
+  }
+  if (S.vault !== v) return { saved: false };
+  const password = Util.generatePassword(Object.assign({}, S.set.gen, max > 0 && max < S.set.gen.length ? { length: max } : null));
+  let added = null;
+  if (known) v.updateEntry(known.id, Object.assign(v.draftOf(known), { password }));
+  else added = v.addEntry(Object.assign(v.emptyDraft(), { title: site, username, password, url: 'https://' + new URL(page).host }));
+  refresh();
+  if (!S.backupDone && S.set.backupMode === 'ask') attention();     // the first save of a session asks about a backup
+  if (await saveVault()) return { password };
+  // Nothing is filled, so nothing should stay changed either.
+  if (added) v.deleteEntry(added); else v.restoreVersion(known.id, 0);
+  refresh();
+  return { error: 'Keystone couldn’t save, so no password was filled in.' };
+}
+
+// Brings Keystone forward when it has something to ask.
+function attention() { if (host) host.call('browserAttention').catch(() => {}); }
 
 // Turns the connection on or off in the host.
 function setBrowserLink(on) { if (host) host.call('browserEnable', { on }).catch(() => {}); }
