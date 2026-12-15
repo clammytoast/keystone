@@ -8,7 +8,7 @@ browser  <-- local named pipe -->  Keystone.exe (windows/BrowserLink.cs)  <-- ho
 
 ## The pipe
 
-`\\.\pipe\Keystone.Browser.v1`, one caller at a time. Only the current Windows account is allowed; network logons are denied. Each message is a 4-byte little-endian length followed by that many bytes (at most 64 KiB). A connection carries one question and one answer.
+`\\.\pipe\Keystone.Browser.v1`, one caller at a time. Only the current Windows account is allowed; network logons are denied. The account owns the pipe, so a browser can refuse one that another account put up under the same name (Penguling does). Each message is a 4-byte little-endian length followed by that many bytes (at most 64 KiB). A connection carries one question and one answer.
 
 ## Pairing (once)
 

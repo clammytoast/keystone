@@ -92,6 +92,11 @@ function attention() { if (host) host.call('browserAttention').catch(() => {}); 
 // Turns the connection on or off in the host.
 function setBrowserLink(on) { if (host) host.call('browserEnable', { on }).catch(() => {}); }
 
+// Drops the pairing key, so a browser has to pair again with a new code.
+function forgetBrowser() {
+  host.call('browserForget').then(() => toast('Paired browser forgotten'), () => toast('Keystone couldn’t forget the browser', { error: true }));
+}
+
 function watchBrowser() {
   host.on('browserRequest', async ({ rid, request }) => {
     let reply;

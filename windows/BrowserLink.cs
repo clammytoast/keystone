@@ -52,6 +52,8 @@ namespace Keystone
         static NamedPipeServerStream Create()
         {
             PipeSecurity rules = new PipeSecurity();
+            // The browser refuses a pipe this account doesn't own; elevated, Administrators would own it by default.
+            rules.SetOwner(WindowsIdentity.GetCurrent().User);
             rules.AddAccessRule(new PipeAccessRule(new SecurityIdentifier(WellKnownSidType.NetworkSid, null), PipeAccessRights.FullControl, AccessControlType.Deny));
             rules.AddAccessRule(new PipeAccessRule(WindowsIdentity.GetCurrent().User, PipeAccessRights.FullControl, AccessControlType.Allow));
             return new NamedPipeServerStream(PipeName, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous, 0, 0, rules);
